@@ -14,7 +14,5 @@
 *.tmp
 *.bak
 
-.vscode/*
-!.vscode/mcp.json
-!.vscode/settings.json
+.vscode/
 context.md

@@ -1,129 +1,116 @@
-# Linux From Scratch — ARM64 on macOS Apple Silicon
+# LFS on Apple Silicon: Build Your Own Linux
 
-A practical build guide for [Linux From Scratch](https://www.linuxfromscratch.org/~xry111/lfs/view/arm64-systemd/) version **arm64-r13.0-74 (Systemd edition)**, targeting Apple Silicon Macs running VMware Fusion 13 with Debian 13 ARM64 as the host.
+![LFS](https://img.shields.io/badge/Linux_From_Scratch-arm64--r13.0--74-0F172A?logo=linux&logoColor=white)
+![Host](https://img.shields.io/badge/Host-macOS_Apple_Silicon-111827?logo=apple&logoColor=white)
+![VM](https://img.shields.io/badge/VM-VMware_Fusion_13-2563EB?logo=vmware&logoColor=white)
+![Guest](https://img.shields.io/badge/Guest-Debian_13_ARM64-A80030?logo=debian&logoColor=white)
 
-You will compile a complete, bootable Linux operating system — kernel, C library, compiler, init system — entirely from source. No package managers. No binary shortcuts.
+This repository is a practical, checkpoint-driven guide for building **Linux From Scratch (arm64-r13.0-74, systemd edition)** on Apple Silicon.
 
----
+Reference book: <https://www.linuxfromscratch.org/~xry111/lfs/view/arm64-systemd/>
 
-## Hardware & Software Requirements
+## Why This Guide
+
+- Real host target: Apple Silicon + VMware + Debian ARM64.
+- Step-by-step structure by phases, not giant walls of text.
+- Verification points to catch failures early.
+- Written for repeatability and team sharing.
+
+## Build Pipeline
+
+```mermaid
+flowchart LR
+  A[00 Setup] --> B[01 Environment]
+  B --> C[02 Cross Toolchain]
+  C --> D[03 Chroot]
+  D --> E[04 System Packages]
+  E --> F[05 Boot]
+  F --> G[Bootable LFS]
+```
+
+## Effort Split by Phase
+
+```mermaid
+pie title Relative Build Effort
+  "Setup + Host Prep" : 10
+  "Environment + Sources" : 10
+  "Cross Toolchain" : 30
+  "Chroot Entry" : 5
+  "System Packages" : 30
+  "Boot + Kernel + GRUB" : 15
+```
+
+## Requirements Snapshot
 
 ### Host machine
 | Requirement | Minimum | Recommended |
 |---|---|---|
-| Mac architecture | Apple Silicon (M-series) | — |
+| Mac architecture | Apple Silicon (M-series) | Apple Silicon (M-series) |
 | RAM | 8 GB | 12 GB |
 | Free disk space on Mac | 80 GB | 100 GB |
 
-### VMware Fusion VM configuration
+### VMware Fusion VM
 | Item | Value |
 |---|---|
-| VM software | VMware Fusion 13 (free for personal use) |
-| Guest OS | Debian 13 "Trixie" ARM64 (netinst ISO) |
+| VM software | VMware Fusion 13 |
+| Guest OS | Debian 13 Trixie ARM64 |
 | Primary disk | 30 GB (Debian OS) |
-| **Second disk** | **40 GB — attached but unformatted** |
-| Internet access | Required from inside the VM |
+| Secondary disk | 40 GB (attached, unformatted) |
+| Internet | Required in VM |
 
-> The second 40 GB disk must be attached before you begin. Partitioning it is the first build step.
+## Repo Navigation
 
----
-
-## Key Package Versions
-
-All versions are from LFS **arm64-r13.0-74 (Systemd edition)**. Total download size is approximately 608 MB.
-
-| Package | Version | Role |
-|---|---|---|
-| Binutils | 2.46.0 | Assembler and linker |
-| GCC | 15.2.0 | C / C++ compiler |
-| Glibc | 2.43 | C standard library |
-| Linux kernel | 6.19.10 | Kernel |
-| Systemd | 260.1 | Init system and service manager |
-| GRUB | 2.14 | Bootloader |
-| Bash | 5.3 | Shell |
-| Python | 3.14.3 | Scripting / build tool |
-| Perl | 5.42.2 | Build dependency |
-| OpenSSL | 3.6.1 | Cryptography library |
-| Coreutils | 9.10 | Core POSIX utilities |
-| Util-linux | 2.41.3 | Disk / system utilities |
-| E2fsprogs | 1.47.4 | ext4 filesystem tools |
-| Shadow | 4.19.4 | User and password management |
-| GMP | 6.3.0 | GCC math prerequisite |
-| MPFR | 4.2.2 | GCC math prerequisite |
-| MPC | 1.4.0 | GCC math prerequisite |
-
-Official book reference: <https://www.linuxfromscratch.org/~xry111/lfs/view/arm64-systemd/>
-
----
-
-## Build Overview
-
-```
-Phase 0 — Setup
-  00-setup/   Host requirements, VMware + Debian install, disk setup
-
-Phase 1 — Build Environment
-  01-environment/   LFS user, environment variables, source downloads, FHS layout
-
-Phase 2 — Cross-Toolchain (two-pass bootstrap)
-  02-cross-toolchain/   Binutils pass 1 → GCC pass 1 → Glibc → Libstdc++ → Binutils pass 2 → GCC pass 2
-
-Phase 3 — Chroot
-  03-chroot/   Entering the LFS chroot, initial directory and file setup
-
-Phase 4 — Full System (inside chroot)
-  04-system-packages/   Temporary tools → core libraries → GCC final → Systemd → remaining packages
-
-Phase 5 — Boot
-  05-boot/   System config files → kernel build → GRUB → first boot
-```
-
----
-
-## Navigation
-
-### Setup
-- [Requirements & VMware Setup](docs/00-setup/requirements.md)
+### 00 Setup
+- [Requirements and VMware Setup](docs/00-setup/requirements.md)
 - [Host System Verification](docs/00-setup/host-verification.md)
-- [Disk Partitioning & Mounting](docs/00-setup/disk-partitioning.md)
+- [Disk Partitioning and Mounting](docs/00-setup/disk-partitioning.md)
 
-### Build Environment
-- [LFS User & Environment](docs/01-environment/lfs-user.md)
-- [Downloading & Verifying Sources + FHS Layout](docs/01-environment/downloading-sources.md)
+### 01 Environment
+- [LFS User and Environment](docs/01-environment/lfs-user.md)
+- [Source Downloads, Checksums, FHS Layout](docs/01-environment/downloading-sources.md)
 
-### Cross-Toolchain
-- [Bootstrap Overview — Why Two Passes?](docs/02-cross-toolchain/overview.md)
-- [Binutils 2.46.0 — Pass 1](docs/02-cross-toolchain/binutils-pass1.md)
-- [GCC 15.2.0 — Pass 1](docs/02-cross-toolchain/gcc-pass1.md)
-- [Linux 6.19.10 API Headers + Glibc 2.43](docs/02-cross-toolchain/kernel-headers-glibc.md)
-- [Libstdc++ + Binutils 2.46.0 — Pass 2](docs/02-cross-toolchain/libstdc-binutils-pass2.md)
-- [GCC 15.2.0 — Pass 2](docs/02-cross-toolchain/gcc-pass2.md)
+### 02 Cross Toolchain
+- [Bootstrap Overview](docs/02-cross-toolchain/overview.md)
+- [Binutils Pass 1](docs/02-cross-toolchain/binutils-pass1.md)
+- [GCC Pass 1](docs/02-cross-toolchain/gcc-pass1.md)
+- [Kernel Headers and Glibc](docs/02-cross-toolchain/kernel-headers-glibc.md)
+- [Libstdc++ and Binutils Pass 2](docs/02-cross-toolchain/libstdc-binutils-pass2.md)
+- [GCC Pass 2](docs/02-cross-toolchain/gcc-pass2.md)
 
-### Chroot
-- [Entering Chroot + Initial Setup](docs/03-chroot/entering-chroot.md)
+### 03 Chroot
+- [Entering Chroot and Initial Setup](docs/03-chroot/entering-chroot.md)
 
-### System Packages (inside chroot)
+### 04 System Packages
 - [Temporary Tools](docs/04-system-packages/temporary-tools.md)
 - [Core Libraries](docs/04-system-packages/core-libraries.md)
-- [GCC Final + System Utilities + Systemd](docs/04-system-packages/gcc-final-system-utils.md)
+- [GCC Final, System Utilities, Systemd](docs/04-system-packages/gcc-final-system-utils.md)
 - [Remaining Packages](docs/04-system-packages/remaining-packages.md)
 
-### Boot
-- [System Configuration Files](docs/05-boot/system-configuration.md)
+### 05 Boot
+- [System Configuration](docs/05-boot/system-configuration.md)
 - [Kernel Compilation](docs/05-boot/kernel-compilation.md)
-- [GRUB Bootloader Setup](docs/05-boot/grub-setup.md)
-- [First Boot & Verification](docs/05-boot/first-boot.md)
+- [GRUB Setup](docs/05-boot/grub-setup.md)
+- [First Boot Verification](docs/05-boot/first-boot.md)
 
 ### Reference
-- [Common Pitfalls & Fixes](docs/pitfalls.md)
+- [Pitfalls and Fixes](docs/pitfalls.md)
 - [Host Verification Script](scripts/version-check.sh)
 
----
+## Package Baseline
 
-## Important Notes
+| Component | Version |
+|---|---|
+| Binutils | 2.46.0 |
+| GCC | 15.2.0 |
+| Glibc | 2.43 |
+| Linux kernel | 6.19.10 |
+| Systemd | 260.1 |
+| GRUB | 2.14 |
 
-- Every `make` step uses `make -j$(nproc)` unless stated otherwise.
-- After installing each package, **remove the source directory** before moving on.
-- The `$LFS` variable (`/mnt/lfs`) must be set in every shell session. See [LFS User & Environment](docs/01-environment/lfs-user.md).
-- Do not skip checkpoints. A missed verification on an early step causes silent failures days later.
-- Always run as the `lfs` user for the cross-toolchain phase (Days 10–14 equivalent), and as `root` inside chroot for the system-packages phase.
+## Guardrails
+
+- Use `make -j$(nproc)` unless a step says otherwise.
+- Remove each source directory after install.
+- Export `LFS=/mnt/lfs` in every relevant shell.
+- Run cross-toolchain steps as `lfs`, and full system steps as `root` inside chroot.
+- Do not skip verification commands; they prevent multi-day rework.
